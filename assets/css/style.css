@@ -233,3 +233,81 @@ p {
 			background-color: #141414;
 	}
 }
+
+/* Phones: keep every page inside the screen */
+@media screen and (max-width: 600px) {
+	h1 {
+		font-size: 13vw;
+		letter-spacing: 2px;
+	}
+	.header {
+		padding: 10px;
+	}
+	.header nav {
+		margin-top: 10px;
+		text-align: center;
+	}
+	.header nav ul li {
+		margin: 0px 8px;
+	}
+	.header nav a {
+		font-size: 22px;
+	}
+	.hero {
+		width: 100%;
+		margin: 20px 0px 10px 0px;
+		padding: 0px 15px;
+	}
+	.hero img {
+		width: 100%;
+		max-width: 400px;
+		height: auto;
+		margin-right: 0px;
+	}
+	.header-box {
+		width: 100%;
+		height: auto;
+		margin: 20px 0px 0px 0px;
+	}
+	.header-box iframe {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+	}
+	.content-intro, .content-pages {
+		width: 100%;
+		margin: 15px 10px;
+		padding: 30px 20px;
+	}
+	.content-intro p, .content-pages p {
+		padding: 0px;
+	}
+	.content-intro img, .content-pages img, .content-intro iframe, .content-pages iframe {
+		max-width: 100%;
+		margin-left: 0px;
+	}
+	.content-intro img, .content-pages img {
+		height: auto;
+	}
+	/* Bandcamp players stay square, as on a computer */
+	.content-pages iframe[src*="bandcamp"] {
+		width: 100% !important;
+		max-width: 350px;
+		height: auto !important;
+		aspect-ratio: 1 / 1;
+	}
+	.content-pages .book {
+		margin: 0px;
+	}
+	.aside {
+		width: 100%;
+		height: auto;
+		margin: 10px;
+		padding: 30px 20px;
+	}
+	.footer {
+		padding: 25px 15px;
+		text-align: center;
+	}
+}
