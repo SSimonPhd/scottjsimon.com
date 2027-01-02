@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- SEO. This is what search engines and link previews show. The big heading on the page is separate, further down. -->
+<title>Entropy Calculator for Music | Scott J. Simon</title>
+<meta name="description" content="Type in the notes, chords and rhythms of a tune or a solo and get its entropy, a 0 to 1 score, and perplexity, with every step shown in plain words. By Scott J. Simon, PhD.">
+<meta name="keywords" content="entropy calculator, music entropy, Shannon entropy, perplexity, jazz improvisation, music information retrieval, information theory">
+<meta name="author" content="Scott J. Simon">
+<link rel="canonical" href="https://scottjsimon.com/entropy.html">
+
+<meta name="robots" content="index, follow">
+
+<!-- Open Graph (Facebook, LinkedIn, etc.) -->
+<meta property="og:title" content="Entropy Calculator for Music | Scott J. Simon">
+<meta property="og:description" content="Type in the notes, chords and rhythms of a tune or a solo and get its entropy, a 0 to 1 score, and perplexity, with every step shown in plain words. By Scott J. Simon, PhD.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://scottjsimon.com/entropy.html">
+<meta property="og:image" content="https://scottjsimon.com/assets/img/og-image.jpg">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Entropy Calculator for Music | Scott J. Simon">
+<meta name="twitter:description" content="Type in the notes, chords and rhythms of a tune or a solo and get its entropy, a 0 to 1 score, and perplexity, with every step shown in plain words. By Scott J. Simon, PhD.">
+<meta name="twitter:image" content="https://scottjsimon.com/assets/img/og-image.jpg">
+
+<link rel="icon" type="image/png" href="./assets/img/simon-8-ball.png">
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0F1011; --panel: #141414; --field: #1B1C1E; --line: #2C2F33;
+  --text: #E9E9E9; --soft: #B4B7BC; --blue: #9CABC2; --gold: #D2BC94; --bad: #E39A86;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--sans); }
+[hidden] { display: none !important; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.read { max-width: 680px; }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 500; line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.8rem, 9vw, 5rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.9rem, 5vw, 2.6rem); }
+h3 { font-size: 1.4rem; margin-top: 2.6rem; color: var(--gold); }
+h4 { font-size: 1.1rem; margin-top: 1.8rem; }
+p { margin: 0.8rem 0; }
+a { color: var(--blue); text-underline-offset: 3px; }
+strong { font-weight: 600; }
+.soft { color: var(--soft); }
+.small { font-size: 0.92rem; }
+.num, td.n, dd, .calc { font-variant-numeric: tabular-nums; }
+
+header.wrap { padding-top: 72px; padding-bottom: 40px; }
+header .sub { font-size: 1.2rem; color: var(--gold); margin: 1rem 0 1.4rem; max-width: 36rem; }
+nav { display: flex; gap: 24px; margin-top: 1.6rem; }
+nav a { padding: 8px 0; }
+main { display: block; }
+section.part { padding-top: 56px; padding-bottom: 56px; }
+section.part::before { content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: 56px; margin-top: -56px; }
+
+/* the coin drawn as bars */
+.coins { margin: 1.4rem 0; display: grid; gap: 18px; }
+.coin { display: flex; height: 40px; gap: 4px; max-width: 380px; font-family: var(--serif); }
+.coin span { display: flex; align-items: center; justify-content: center; color: #0F1011; background: var(--gold); border-radius: 2px; min-width: 0; }
+.coin .t { background: var(--blue); }
+.coins p { margin: 6px 0 0; }
+ol.steps p.eg { color: var(--text); border-left: 2px solid var(--gold); padding-left: 12px; margin-top: 0.6rem; font-variant-numeric: tabular-nums; }
+ol.steps p.warn { color: var(--bad); }
+.say { margin: 0 0 1rem; color: var(--soft); }
+
+/* the eight notes drawn as tiles */
+.strips { margin: 1.4rem 0; display: grid; gap: 18px; }
+.tiles { display: flex; gap: 4px; }
+.tiles span { flex: 0 1 44px; height: 40px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); color: #0F1011; background: var(--gold); border-radius: 2px; }
+.tiles .G { background: var(--blue); } .tiles .C { background: #7D8794; } .tiles .A { background: #E9E9E9; } .tiles .E { background: #C08B6B; }
+.strips p { margin: 6px 0 0; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 1.2rem 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 14px 0 14px 48px; border-top: 1px solid var(--line); }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 10px; font: 500 1.7rem/1.2 var(--serif); color: var(--blue); }
+ol.steps p { margin: 0.3rem 0 0; color: var(--soft); }
+ol.keys { padding-left: 1.4rem; } ol.keys li { margin: 0.45rem 0; }
+
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 18px 20px; margin: 1.4rem 0; }
+.box p:first-child { margin-top: 0; } .box p:last-child { margin-bottom: 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--soft); font-size: 0.92rem; }
+td.n, th.n { text-align: right; }
+td.n { white-space: nowrap; }
+sup { font-size: 0.72em; line-height: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+.calc { margin: 0.35rem 0; overflow-wrap: anywhere; }
+.calc b { color: var(--gold); font-weight: 600; }
+.logs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 1rem 0; }
+.logs div { background: var(--panel); padding: 8px 10px; font-variant-numeric: tabular-nums; }
+.logs span { color: var(--soft); display: block; font-size: 0.85rem; }
+
+/* the calculator */
+.bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.6rem 0; }
+button { font: inherit; font-size: 1rem; color: var(--text); background: var(--field); border: 1px solid #41464D;
+  border-radius: 4px; min-height: 44px; padding: 8px 16px; cursor: pointer; }
+button:hover { border-color: var(--blue); }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+button.main { background: var(--blue); border-color: var(--blue); color: #0F1011; }
+.tables { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 900px) {
+  .tables { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .topic { display: grid; grid-template-columns: 240px minmax(0, 1fr); column-gap: 56px; margin-top: 56px; }
+  .topic > h3 { margin-top: 0; }
+  .topic > .read > :first-child { margin-top: 0; }
+}
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px; min-width: 0; }
+input[type=text] { width: 100%; min-width: 0; font: inherit; font-size: 1rem; color: var(--text); background: var(--field);
+  border: 1px solid var(--line); border-radius: 4px; min-height: 44px; padding: 6px 10px; }
+input.title { font-family: var(--serif); font-size: 1.35rem; color: var(--gold); background: transparent;
+  border: 0; border-bottom: 1px dashed #55524A; border-radius: 0; padding-left: 0; }
+input.bad { border-color: var(--bad); }
+.heads, .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.heads > :nth-child(1), .row > :nth-child(1) { flex: 1 1 0; width: 0; min-width: 0; }
+.heads > :nth-child(2), .row > :nth-child(2) { flex: 0 0 62px; width: 62px; }
+.heads > :nth-child(3), .row > :nth-child(3) { flex: 0 0 36px; width: 36px; }
+.heads > :nth-child(2) { text-align: right; padding-right: 10px; }
+.heads { color: var(--soft); font-size: 0.88rem; margin: 14px 0 6px; }
+.row { margin-bottom: 6px; }
+.row input.count { text-align: right; font-variant-numeric: tabular-nums; }
+.row button { padding: 0; background: transparent; border-color: transparent; color: var(--soft); font-size: 1.3rem; line-height: 1; }
+.row .err { flex: 1 0 100%; color: var(--bad); font-size: 0.9rem; margin: 0 0 4px; }
+.add { width: 100%; margin-top: 4px; background: transparent; border-style: dashed; }
+dl { margin: 16px 0 0; border-top: 1px solid var(--line); }
+dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+dt { color: var(--soft); } dd { margin: 0; white-space: nowrap; }
+dl .key dt { color: var(--text); } dl .key dd { color: var(--gold); font-weight: 600; }
+.note { color: var(--soft); font-size: 0.92rem; margin: 10px 0 0; }
+.note.bad { color: var(--bad); }
+.composite { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+.composite .big { font: 500 3rem/1.1 var(--serif); color: var(--gold); font-variant-numeric: tabular-nums; }
+.composite p { margin: 0; flex: 1 1 280px; }
+#steps .card { margin-top: 20px; }
+#steps h4 { margin-top: 0; color: var(--gold); }
+.switch { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; width: fit-content; }
+.switch input { width: 22px; height: 22px; accent-color: var(--blue); margin: 0; flex: none; }
+footer.wrap { padding-top: 0; padding-bottom: 56px; }
+footer p { border-top: 1px solid var(--line); padding-top: 24px; }
+@media (max-width: 480px) {
+  header.wrap { padding-top: 48px; }
+  .strips .tiles span { height: 34px; }
+  th, td { padding-right: 9px; font-size: 0.94rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="wrap" id="top">
+  <h1 id="page-title">Perplexed</h1>
+  <p class="sub">An entropy calculator for music, and anything else you can count.</p>
+  <p class="read">What you type stays on this page. It is not sent or saved, so closing the page clears it.</p>
+  <nav aria-label="On this page"><a href="#learn">Learn it</a><a href="#try">Try it</a></nav>
+</header>
+
+<main>
+
+<!-- ============ PART 1: LEARN IT ============ -->
+<section class="part wrap" id="learn">
+  <h2>Learn it</h2>
+
+  <div class="topic">
+  <h3>What entropy measures here</h3>
+  <div class="read">
+  <p>Entropy measures sameness and difference. Two things raise it: having more kinds of item, and using them more evenly. Start with a coin, the smallest case there is. Here are 100 flips, three ways.</p>
+
+  <div class="coins">
+    <div>
+      <div class="coin" role="img" aria-label="100 heads"><span style="flex:100">100 heads</span></div>
+      <p class="small soft">All heads. You always know what comes up. On the 0 to 1 scale this is 0.</p>
+    </div>
+    <div>
+      <div class="coin" role="img" aria-label="90 heads, 10 tails"><span style="flex:90">90 heads</span><span class="t" style="flex:10">10</span></div>
+      <p class="small soft">90 heads and 10 tails. Heads does most of the work. This is 0.469.</p>
+    </div>
+    <div>
+      <div class="coin" role="img" aria-label="50 heads, 50 tails"><span style="flex:50">50 heads</span><span class="t" style="flex:50">50 tails</span></div>
+      <p class="small soft">50 and 50. Both are used equally. This is 1, the most there can be.</p>
+    </div>
+  </div>
+
+  <p><strong>Even means used equally often. It does not mean random.</strong> A coin that lands heads, tails, heads, tails, in strict turn, is also 50 and 50, so it also scores 1, and anyone could call the next flip. Entropy here is a tally of what was used and how often. The pattern it was used in is a separate question.</p>
+
+  <p>Music works the same way, with more than two choices. Here are eight notes, three ways.</p>
+
+  <div class="strips">
+    <div>
+      <div class="tiles" role="img" aria-label="F eight times"><span class="F">F</span><span class="F">F</span><span class="F">F</span><span class="F">F</span><span class="F">F</span><span class="F">F</span><span class="F">F</span><span class="F">F</span></div>
+      <p class="small soft">One note every time. On the 0 to 1 scale this is 0.</p>
+    </div>
+    <div>
+      <div class="tiles" role="img" aria-label="C F F F A G F G"><span class="C">C</span><span class="F">F</span><span class="F">F</span><span class="F">F</span><span class="A">A</span><span class="G">G</span><span class="F">F</span><span class="G">G</span></div>
+      <p class="small soft">The opening of Auld Lang Syne: "Should auld ac-quaint-ance be for-got," one note for each syllable. Four different notes, used unevenly. This is 0.875, worked out line by line below.</p>
+    </div>
+    <div>
+      <div class="tiles" role="img" aria-label="C E F G C E F G"><span class="C">C</span><span class="E">E</span><span class="F">F</span><span class="G">G</span><span class="C">C</span><span class="E">E</span><span class="F">F</span><span class="G">G</span></div>
+      <p class="small soft">The opening of When the Saints Go Marching In: "Oh when the saints go march-ing in." Four different notes, used equally. This is 1.</p>
+    </div>
+  </div>
+  </div>
+  </div>
+
+  <div class="topic">
+  <h3>What a log is</h3>
+  <div class="read">
+  <p>A log answers one question: how many times do you multiply the base by itself to reach this number? With base 2 it counts doublings, so log₂ of 8 is 3, because 2 × 2 × 2 = 8. For a fraction it counts halvings and puts a minus sign in front, so log₂ of 1/8 is −3, because you cut 1 in half three times to reach 1/8.</p>
+  </div>
+  </div>
+
+  <div class="topic">
+  <h3>The steps, in order</h3>
+  <div class="read">
+  <ol class="steps">
+    <li><strong>Count each item.</strong>
+      <p>Write down every different item and how many times it appears. Their order does not matter.</p>
+      <p class="eg">The opening of Auld Lang Syne, C F F F A G F G, has F 4 times, G 2 times, C once and A once. We will use the G note as our example.</p></li>
+    <li><strong>Divide each count by the total. Call the answer p.</strong>
+      <p>p is the item's share: how big a slice of the whole it gets. Picture a pizza cut into 8 slices, one for each note. F gets 4 slices, G gets 2, C gets 1 and A gets 1. All the shares together make one whole pizza, so they add up to 1. The p stands for probability.</p>
+      <p class="eg">G is 2 of the 8 notes, so its share is 2 ÷ 8 = 0.25, or a quarter of the pizza.</p></li>
+    <li><strong>Multiply each p by log₂ of p.</strong>
+      <p>The log shows how rare the item is: the rarer it is, the further below zero. Multiplying by p gives an item weight according to how often it comes up.</p>
+      <p class="eg">G: log₂ of 0.25 is −2, and 0.25 × −2 = −0.5.</p>
+      <p class="warn"><strong>The small 2 is not a number you type into the log.</strong> It names the base. Pressing log and then 2 gives 0.301 whatever your item is. Take the log of p instead, then divide by 0.30103: log of 0.25 is −0.60206, and −0.60206 ÷ 0.30103 = −2.</p></li>
+    <li><strong>Add up those answers and change the sign.</strong>
+      <p>The log of a fraction is always negative, and every share is a fraction unless there is only one item. So the sum comes out negative, and changing the sign makes it a positive amount. This is the entropy, in bits. It can be larger than 1.</p>
+      <p class="eg">−0.5 − 0.5 − 0.375 − 0.375 = −1.75, so the entropy is 1.75 bits.</p></li>
+    <li><strong>Divide by log₂ of the number of different items.</strong>
+      <p>That is the most entropy this many items can have, reached when all of them are used equally. Dividing by it gives the 0 to 1 scale. Near 0, one item does nearly everything. At 1, every item is used equally. The step is Claude Shannon's. In 1948 he called the result the relative entropy.</p>
+      <p class="eg">There are 4 different notes, and log₂ of 4 is 2. So 1.75 ÷ 2 = 0.875.</p></li>
+    <li><strong>Raise 2 to the power of the entropy from step 4.</strong>
+      <p>This turns bits back into a number of choices. It is the perplexity.</p>
+      <p class="eg">Press 2, then the power key, then 1.75. The answer is about 3.36. The power key is marked xʸ, yˣ or ^.</p></li>
+  </ol>
+
+  <div class="box">
+    <p><strong>Why bits?</strong> Bit is short for binary digit, and it is the same word computers use. One bit is the answer to one yes or no question, such as heads or tails. A computer stores that answer as a 1 or a 0, and eight of them make a byte.</p>
+    <p class="soft">A computer's bits come in whole numbers. Entropy can come out to 1.75 because it is an average.</p>
+  </div>
+
+  <div class="box">
+    <p><strong>Perplexity</strong> is the number of equally likely choices that would be just as hard to guess. A fair coin is 2 and a fair die is 6. The coin that lands heads 90 times in 100 is about 1.38, because it is nearly one choice.</p>
+    <p class="soft">Language models are scored with the same measure, but on what comes next, in order. This page counts items without their order.</p>
+  </div>
+
+  <p>The 0 to 1 result says how evenly the items are used. It does not say how many there are, so read it next to the number of different items and the perplexity. Three cases make the point. Flip a fair coin, roll a fair die, or draw one card from a shuffled tarot deck. Each one scores 1, because nothing is favored. But the coin has 2 choices, the die has 6 and the tarot deck has 78.</p>
+
+  <div class="box">
+    <p><strong>In symbols</strong></p>
+    <p class="calc">H = −Σ p × log₂ p</p>
+    <p class="say">Read it as: for every item, multiply its share by the log of its share. Add them all up. Change the sign.</p>
+    <p class="calc">0 to 1 result = H ÷ log₂ k</p>
+    <p class="say">Read it as: divide the entropy by the most it could have been.</p>
+    <p class="calc">Perplexity = 2<sup>H</sup></p>
+    <p class="say">Read it as: 2 to the power of the entropy.</p>
+    <p class="soft small"><strong>H</strong> is the entropy, in bits. <strong>Σ</strong> is the Greek letter sigma and means "add these up for every item." The <strong>minus sign</strong> in front is step 4, changing the sign. <strong>p</strong> is an item's share of the whole. It stands for probability. <strong>k</strong> is the number of different items that appear, so 5 different notes make k = 5.</p>
+  </div>
+
+  <h4>Counting music</h4>
+  <p>Tied notes count as one note. The same note in a different octave is a different item. Two spellings of one pitch, such as C sharp and D flat, are one item. In a single melody line, the number of notes and the number of durations should match, which is a good check on your count.</p>
+  </div>
+  </div>
+
+  <div class="topic">
+  <h3>The worked example: Auld Lang Syne</h3>
+  <div class="read">
+  <p>C F F F A G F G is eight notes: four F, two G, one C, one A.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Item</th><th>p = count ÷ total</th><th class="n">log₂ of p</th><th class="n">p × log₂ of p</th></tr></thead>
+    <tbody>
+      <tr><td>F</td><td>4 ÷ 8 = 0.5</td><td class="n">−1</td><td class="n">−0.5</td></tr>
+      <tr><td>G</td><td>2 ÷ 8 = 0.25</td><td class="n">−2</td><td class="n">−0.5</td></tr>
+      <tr><td>C</td><td>1 ÷ 8 = 0.125</td><td class="n">−3</td><td class="n">−0.375</td></tr>
+      <tr><td>A</td><td>1 ÷ 8 = 0.125</td><td class="n">−3</td><td class="n">−0.375</td></tr>
+    </tbody>
+  </table></div>
+  <p class="calc">Add them up: −0.5 − 0.5 − 0.375 − 0.375 = −1.75</p>
+  <p class="calc">Change the sign: entropy = <b>1.75 bits</b></p>
+  <p class="calc">Different items: 4. The most entropy 4 items can have: log₂ of 4 = 2</p>
+  <p class="calc">0 to 1 result: 1.75 ÷ 2 = <b>0.875</b></p>
+  <p class="calc">Perplexity (equally likely choices): 2<sup>1.75</sup> ≈ <b>3.36</b></p>
+  <p>A bit is one yes or no question. Suppose someone picks one of the eight notes at random and you ask "Is it F?", then "Is it G?", then "Is it C?", stopping when you know. Over many picks you would need 1.75 questions on average.</p>
+  <p>Four different notes are used, but F comes up so often that it amounts to choosing among 3.36.</p>
+  </div>
+  </div>
+
+  <div class="topic">
+  <h3>On a calculator</h3>
+  <div class="read">
+  <p>The log key on most calculators is base 10. To get base 2, press log, then divide by 0.30103, which is the base 10 log of 2. This is the G from the example:</p>
+  <ol class="keys">
+    <li class="calc">2 ÷ 8 = 0.25</li>
+    <li class="calc">log of 0.25 = −0.60206</li>
+    <li class="calc">−0.60206 ÷ 0.30103 = −2</li>
+    <li class="calc">−2 × 0.25 = −0.5</li>
+  </ol>
+  <p>Write down the −0.5, do the same for every other item, add up the answers and change the sign. You have 1.75. Then finish:</p>
+  <ol class="keys" start="5">
+    <li class="calc">log of 4 = 0.60206, and 0.60206 ÷ 0.30103 = 2</li>
+    <li class="calc">1.75 ÷ 2 = 0.875</li>
+    <li class="calc">2, then the power key (xʸ, yˣ or ^), then 1.75 ≈ 3.36</li>
+  </ol>
+  <p class="soft">On the Windows calculator, choose Scientific, type the number first, then press log. On many handheld calculators you press log first, then the number. If yours has only ln, use ln and divide by 0.693147 instead.</p>
+  <p class="soft">You may see something like −1.99999997 where this page says −2. That is because 0.30103 is itself rounded.</p>
+  </div>
+  </div>
+
+  <div class="topic">
+  <h3>On paper</h3>
+  <div class="read">
+  <p>You need the log₂ of small whole numbers. Here are the first sixteen, to three places.</p>
+  <div class="logs" id="logs"></div>
+  <p>The log of a share is the log of the count minus the log of the total. So for the example, where the total is 8 and log₂ of 8 is 3:</p>
+  <p class="calc">F: 2 − 3 = −1, times 4/8 = −0.5</p>
+  <p class="calc">G: 1 − 3 = −2, times 2/8 = −0.5</p>
+  <p class="calc">C: 0 − 3 = −3, times 1/8 = −0.375</p>
+  <p class="calc">A: 0 − 3 = −3, times 1/8 = −0.375</p>
+  <p>They add up to −1.75, so the entropy is 1.75. Four different items, and log₂ of 4 is 2, so 1.75 ÷ 2 = 0.875.</p>
+  <p>For 2<sup>1.75</sup>, split the power into pieces: 1 + 0.5 + 0.25. Two to the 1 is 2. Two to the 0.5 is the square root of 2, which is 1.414. Two to the 0.25 is the square root of that, which is 1.189. Multiply them: 2 × 1.414 × 1.189 ≈ 3.36.</p>
+  <p class="soft">For a bigger number, multiply smaller ones and add their logs: 40 = 8 × 5, so log₂ of 40 = 3 + 2.322 = 5.322. A number that can't be split this way, such as 41, needs a calculator or a log table.</p>
+
+  <div class="box">
+    <p><strong>Rounding.</strong> Keep at least four decimal places at every step. Rounding sooner changes the answer. The rhythm of Summertime, which you can load below, is 0.8415 on the 0 to 1 scale. Round to two places at every step and you get 0.79.</p>
+  </div>
+  </div>
+  </div>
+
+  <div class="topic">
+  <h3>The composite</h3>
+  <div class="read">
+  <p>The composite is the average of the 0 to 1 results for melody, harmony and rhythm. It uses the 0 to 1 results because they share one scale, even when the three have different numbers of items. For Summertime:</p>
+  <p class="calc">(0.8944 + 0.9424 + 0.8415) ÷ 3 ≈ <b>0.893</b></p>
+  </div>
+  </div>
+
+  <div class="topic">
+  <h3>Two special cases</h3>
+  <div class="read">
+  <p><strong>Only one kind of item.</strong> The entropy is 0 and the most it could be, log₂ of 1, is also 0. That makes the 0 to 1 result 0 ÷ 0, which is undefined. It is set to 0 by convention.</p>
+  <p class="soft">Example: a drone, C C C C C C C C. It makes no difference if the note sounds once or a thousand times. There is only one kind of note, so there is never anything to guess.</p>
+  <p><strong>Nothing counted.</strong> There is no total to divide by, so there is no result. An empty table is left out of the composite.</p>
+  <p class="soft">Example: a silent piece, such as John Cage's 4′33″, has no notes to count. A drum part has rhythm but no melody or harmony, so those two tables stay empty and the composite is the rhythm alone.</p>
+  </div>
+  </div>
+
+</section>
+
+<!-- ============ PART 2: TRY IT ============ -->
+<section class="part wrap" id="try">
+  <div class="read">
+    <h2>Try it</h2>
+    <p>Type an item and how many times it appears. Results change as you type. The three table names can be changed too, so you can count words, colors or anything else.</p>
+  </div>
+  <div class="bar">
+    <button type="button" id="load-example">Load Auld Lang Syne</button>
+    <button type="button" id="load-saints">Load When the Saints</button>
+    <button type="button" id="load-summertime">Load Summertime</button>
+    <button type="button" id="clear">Clear</button>
+    <button type="button" id="undo" hidden>Put back what I had</button>
+  </div>
+  <div class="tables" id="tables"></div>
+  <div class="card composite">
+    <div><div class="soft">Composite, 0 to 1</div><div class="big" id="composite">&nbsp;</div></div>
+    <p class="soft" id="composite-note" role="status"></p>
+  </div>
+  <div class="bar"><button type="button" class="main" id="toggle-steps" aria-expanded="false" aria-controls="steps">Show the steps</button></div>
+  <div id="steps" hidden></div>
+  <noscript><p>This calculator needs JavaScript turned on.</p></noscript>
+</section>
+
+<!-- ============ PART 3: THE 2005 METHOD ============
+     To leave it out of the page, delete from this line to END OF PART 3. Nothing else needs to change. -->
+<section class="part wrap" id="method-2005">
+  <label class="switch"><input type="checkbox" role="switch" id="show-2005"> <span>Show the 2005 method</span></label>
+  <div id="body-2005" hidden>
+    <div class="read">
+      <h2 style="margin-top:1.6rem">The 2005 method</h2>
+      <p>The 2005 method is a shorter calculation. It measures variety: how many different items there are for how many were played. The revised method, used above, also takes in how often each item comes back, so the two give different numbers and are not meant to match. The 2005 tables were worked out with this shorter calculation. The 2027 edition recalculates every table with the formula as printed.</p>
+      <ol class="steps">
+        <li><strong>Divide the number of different items by the total.</strong></li>
+        <li><strong>Multiply that answer by itself.</strong></li>
+        <li><strong>Multiply by 0.301.</strong><p>0.301 is the base 10 log of 2.</p></li>
+      </ol>
+      <p class="calc">The opening of Auld Lang Syne has 4 different notes out of 8: 4/8 × 4/8 × 0.301 ≈ <b>0.075</b></p>
+      <p>Now change one G to an F, so F comes up five times and the others once each. It still has 4 different notes out of 8, so the 2005 method gives 0.075 again. The revised method goes from 0.875 to 0.774, because F now takes up more of the line.</p>
+      <p>The composite is the average of melody, harmony and rhythm in both methods.</p>
+    </div>
+    <h3>Your tables, both ways</h3>
+    <div class="scroll"><table id="table-2005">
+      <thead><tr><th>Table</th><th>Worked out</th><th class="n">2005 method</th><th class="n">Revised method, 0 to 1</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="note" id="note-2005"></p>
+    <h3>Summertime, with the counts printed in 2005</h3>
+    <p class="read">7/39 means 7 different notes out of 39 played.</p>
+    <div class="scroll"><table id="printed-2005">
+      <thead><tr><th>Part</th><th>Worked out</th><th class="n">2005 method</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="note read">The Summertime button above loads a later recount of the lead sheet, with 41 melody notes and 14 kinds of duration, so its 2005 method results differ a little from these.</p>
+  </div>
+</section>
+<!-- ============ END OF PART 3 ============ -->
+
+</main>
+
+<footer class="wrap"><p class="small" style="border:0;padding-top:0"><a href="#top">Back to top</a></p><p class="soft small">A companion to Scott J. Simon, <a href="https://scottjsimon.com/assets/dox/dissertation.html"><em>A Multi-Dimensional Entropy Model of Jazz Improvisation for Music Information Retrieval</em></a>, revised edition, 2027. More at <a href="https://scottjsimon.com/">scottjsimon.com</a>.</p>
+<p class="soft small" style="border:0;padding-top:0">Sources: C. E. Shannon, "A Mathematical Theory of Communication," 1948, for entropy and for dividing it by its maximum (section 7). F. Jelinek, R. L. Mercer, L. R. Bahl and J. K. Baker, 1977, for the term perplexity.</p></footer>
+
+<script>
+"use strict";
+
+/* ---------- THE MATH. No page code in here, so it can be checked by itself. ---------- */
+var Entropy = {
+  /* counts: a list of whole numbers, 1 or more */
+  revised: function (counts) {
+    var total = counts.reduce(function (a, b) { return a + b; }, 0);
+    var kinds = counts.length;
+    if (!kinds) return null;
+    var lines = counts.map(function (c) {
+      var p = c / total, log = Math.log2(p);
+      return { count: c, p: p, log: log, product: p * log };
+    });
+    var sum = lines.reduce(function (a, l) { return a + l.product; }, 0);
+    var bits = kinds === 1 ? 0 : -sum;
+    var max = Math.log2(kinds);
+    return { total: total, kinds: kinds, lines: lines, sum: sum, bits: bits, max: max,
+             scale: kinds === 1 ? 0 : Math.min(1, bits / max),   /* 0/0 is set to 0 by convention */
+             perplexity: Math.pow(2, bits) };
+  },
+  method2005: function (kinds, total) { return (kinds / total) * (kinds / total) * 0.301; },
+  average: function (list) {
+    return list.length ? list.reduce(function (a, b) { return a + b; }, 0) / list.length : null;
+  },
+  /* whole numbers only, 1 or more */
+  readCount: function (text) {
+    var t = text.trim();
+    if (t === "") return { blank: true };
+    if (/^0+$/.test(t)) return { error: "A count starts at 1. If it never appears, remove the row." };
+    if (/^[0-9]+$/.test(t)) {
+      var n = Number(t);
+      return n <= 1000000000 ? { value: n } : { error: "That number is too large. Use a billion or less." };
+    }
+    return { error: "Use a whole number, 1 or more." };
+  }
+};
+
+/* ---------- THE BUILT-IN EXAMPLES ---------- */
+var DEFAULT_NAMES = ["Melody", "Harmony", "Rhythm"];
+var EXAMPLE = [[["F", 4], ["G", 2], ["C", 1], ["A", 1]], [], []];
+var SAINTS = [[["C", 2], ["E", 2], ["F", 2], ["G", 2]], [], []];
+var SUMMERTIME = [
+  [["A", 9], ["G", 7], ["F", 12], ["D", 6], ["low A", 4], ["E", 1], ["C", 2]],
+  [["D-", 3], ["D7+9", 1], ["G-", 2], ["E half dim.", 3], ["A7+9", 3], ["C7", 1], ["Fmaj7", 1]],
+  [["eighth", 9], ["dotted eighth", 6], ["sixteenth", 6], ["quarter", 8], ["half", 3],
+   ["whole and eighth", 1], ["half and quarter", 1], ["dotted quarter and half", 1], ["whole and half", 1],
+   ["eighth and dotted half", 1], ["eighth and quarter", 1], ["dotted quarter", 1],
+   ["half tied to half", 1], ["whole tied to quarter", 1]]
+];
+
+/* ---------- SMALL HELPERS ---------- */
+function $(id) { return document.getElementById(id); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+  [].concat(kids === undefined ? [] : kids).forEach(function (k) {
+    n.append(k);
+  });
+  return n;
+}
+function fix(x, d) { return (x < 0 && Number(x.toFixed(d)) !== 0 ? "\u2212" : "") + Math.abs(x).toFixed(d); }
+/* shows a number to d places, without trailing zeros */
+function tidy(x, d) { var s = fix(x, d); return s.indexOf(".") < 0 ? s : s.replace(/\.?0+$/, ""); }
+/* "= 0.5" when that is exact, "≈ 0.2195" when it is rounded */
+function eq(x, d) { return (Math.abs(x - Number(x.toFixed(d))) < 1e-12 ? "= " : "\u2248 ") + tidy(x, d); }
+function listWords(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+
+/* ---------- THE TABLES ---------- */
+var cards = [];
+
+function addRow(card, name, count) {
+  var row = el("div", { "class": "row" });
+  var nameBox = el("input", { type: "text", "class": "name", "aria-label": "Item name", autocomplete: "off", spellcheck: "false" });
+  var countBox = el("input", { type: "text", "class": "count", "aria-label": "How many times it appears", inputmode: "numeric", autocomplete: "off" });
+  var remove = el("button", { type: "button", "class": "remove", "aria-label": "Remove this row", title: "Remove this row" }, "\u00D7");
+  var err = el("p", { "class": "err", id: "err" + (addRow.n = (addRow.n || 0) + 1), hidden: "" });
+  nameBox.value = name === undefined ? "" : name;
+  countBox.value = count === undefined ? "" : String(count);
+  remove.addEventListener("click", function () {
+    var next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    if (!card.rows.children.length) { addRow(card); next = card.rows.firstChild; }
+    next.querySelector(".name").focus();
+    update();
+  });
+  row.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.target === remove) return;
+    e.preventDefault();
+    if (e.target === nameBox) { countBox.focus(); return; }
+    if (!row.nextElementSibling) addRow(card);
+    row.nextElementSibling.querySelector(".name").focus();
+    update();
+  });
+  row.append(nameBox, countBox, remove, err);
+  card.rows.append(row);
+  return row;
+}
+
+function buildCard(i) {
+  var card = { index: i };
+  card.title = el("input", { type: "text", "class": "title", "aria-label": "Name of table " + (i + 1) + " (you can change it)", autocomplete: "off" });
+  card.rows = el("div", { "class": "rows" });
+  card.add = el("button", { type: "button", "class": "add" }, "Add a row");
+  card.results = el("dl");
+  card.note = el("div", { "class": "notes", role: "status" });
+  card.add.addEventListener("click", function () { addRow(card).querySelector(".name").focus(); update(); });
+  card.node = el("div", { "class": "card" }, [card.title,
+    el("div", { "class": "heads" }, [el("span", {}, "Item"), el("span", {}, "Count"), el("span")]),
+    card.rows, card.add, card.results, card.note]);
+  card.node.addEventListener("input", update);
+  return card;
+}
+
+function cardName(card) { return card.title.value.trim() || "Table " + (card.index + 1); }
+
+function readCard(card) {
+  var out = { name: cardName(card), items: [], errors: 0, waiting: 0, twice: [] }, seen = {};
+  Array.prototype.forEach.call(card.rows.children, function (row) {
+    var name = row.querySelector(".name").value.trim();
+    var box = row.querySelector(".count"), err = row.querySelector(".err");
+    var got = Entropy.readCount(box.value);
+    box.classList.toggle("bad", !!got.error);
+    if (got.error) { box.setAttribute("aria-invalid", "true"); box.setAttribute("aria-describedby", err.id); out.errors++; }
+    else { box.removeAttribute("aria-invalid"); box.removeAttribute("aria-describedby"); }
+    err.textContent = got.error || ""; err.hidden = !got.error;
+    if (got.blank && name) out.waiting++;
+    if (got.value) {
+      out.items.push({ name: name || "(no name)", count: got.value });
+      if (name) { if (seen["$" + name] === 1) out.twice.push(name); seen["$" + name] = (seen["$" + name] || 0) + 1; }
+    }
+  });
+  out.result = out.errors ? null : Entropy.revised(out.items.map(function (i) { return i.count; }));
+  return out;
+}
+
+function showCard(card, t) {
+  var r = t.result, dash = "\u00B7";
+  card.results.replaceChildren.apply(card.results, [
+    ["Total", r ? String(r.total) : dash],
+    ["Different items", r ? String(r.kinds) : dash],
+    ["Entropy, in bits", r ? fix(r.bits, 3) : dash],
+    ["0 to 1 result", r ? fix(r.scale, 3) : dash, 1],
+    ["Perplexity (equally likely choices)", r ? fix(r.perplexity, 2) : dash, 1]
+  ].map(function (x) { return el("div", x[2] ? { "class": "key" } : {}, [el("dt", {}, x[0]), el("dd", {}, x[1])]); }));
+  var notes = [];
+  if (t.errors) notes.push(["Fix the marked count to see this table's results.", 1]);
+  else if (!r) notes.push(["This table is empty, so it is left out of the composite."]);
+  else if (r.kinds === 1) notes.push(["There is only one kind of item. The 0 to 1 result would be 0 \u00F7 0, which is undefined, so it is set to 0 by convention. It counts as 0 in the composite."]);
+  if (t.waiting) notes.push([t.waiting === 1 ? "One item has no count yet and is left out." : t.waiting + " items have no count yet and are left out."]);
+  t.twice.forEach(function (n) { notes.push(["\u201C" + n + "\u201D is listed more than once, and each row counts as a different item. If they are the same item, put them in one row."]); });
+  var html = notes.map(function (n) { return el("p", { "class": "note" + (n[1] ? " bad" : "") }, n[0]); });
+  if (card.note.textContent !== html.map(function (n) { return n.textContent; }).join("")) card.note.replaceChildren.apply(card.note, html);
+}
+
+/* ---------- THE COMPOSITE ---------- */
+function composite(tables) {
+  var used = tables.filter(function (t) { return t.result; });
+  var broken = tables.filter(function (t) { return t.errors; });
+  var empty = tables.filter(function (t) { return !t.result && !t.errors; });
+  var names = function (a) { return listWords(a.map(function (t) { return t.name; })); };
+  var out = { used: used, value: null, note: "", left: "" };
+  if (broken.length) out.note = "Waiting for a fix in " + names(broken) + ".";
+  else if (!used.length) out.note = "All three tables are empty, so there is nothing to average.";
+  else {
+    out.value = Entropy.average(used.map(function (t) { return t.result.scale; }));
+    out.note = used.length === 1
+      ? "Only " + names(used) + " has counts, so the composite is the same as its 0 to 1 result."
+      : "The average of the 0 to 1 results for " + names(used) + ".";
+    if (empty.length) out.left = " Left out because " + (empty.length === 1 ? "it is" : "they are") + " empty: " + names(empty) + ".";
+    out.note += out.left;
+  }
+  return out;
+}
+
+/* ---------- SHOW THE STEPS ---------- */
+function calc(parts) { return el("p", { "class": "calc" }, parts); }
+function bold(s) { return el("b", {}, s); }
+
+function showSteps(tables, comp) {
+  var out = [el("p", { "class": "read soft" }, "These are the numbers now on screen. \u2248 means the number shown is rounded. The page keeps every decimal place while it works, so if you redo a step from the rounded numbers, the last digit can differ.")];
+  tables.forEach(function (t) {
+    var box = el("div", { "class": "card" }, el("h4", {}, t.name)), r = t.result;
+    if (!r) {
+      box.append(el("p", { "class": "soft" }, t.errors ? "Fix the marked count to see the steps." : "Empty, so it is left out of the composite."));
+      out.push(box); return;
+    }
+    var counts = t.items.map(function (i) { return i.count; });
+    box.append(calc(["Total: " + (counts.length > 1 ? counts.join(" + ") + " = " : ""), bold(String(r.total))]));
+    var head = el("tr", {}, [el("th", {}, "Item"), el("th", {}, "p = count \u00F7 total"), el("th", { "class": "n" }, "log\u2082 of p"), el("th", { "class": "n" }, "p \u00D7 log\u2082 of p")]);
+    var body = el("tbody", {}, r.lines.map(function (l, i) {
+      return el("tr", {}, [el("td", {}, t.items[i].name), el("td", { "class": "num" }, l.count + " \u00F7 " + r.total + " " + eq(l.p, 4)),
+        el("td", { "class": "n" }, fix(l.log, 4)), el("td", { "class": "n" }, fix(l.product, 4))]);
+    }));
+    box.append(el("div", { "class": "scroll" }, el("table", {}, [el("thead", {}, head), body])));
+    box.append(calc("Add up the last column: " + tidy(r.sum, 4)));
+    box.append(calc(["Change the sign: entropy " + eq(r.bits, 4).slice(0, 2), bold(tidy(r.bits, 4) + " bits")]));
+    box.append(calc("Different items: " + r.kinds + ". The most entropy this many can have: log\u2082 of " + r.kinds + " " + eq(r.max, 4)));
+    if (r.kinds === 1) box.append(calc(["0 to 1 result: 0 \u00F7 0 is undefined, so it is set to ", bold("0"), " by convention"]));
+    else box.append(calc(["0 to 1 result: " + tidy(r.bits, 4) + " \u00F7 " + tidy(r.max, 4) + " " + eq(r.scale, 4).slice(0, 2), bold(tidy(r.scale, 4))]));
+    box.append(calc(["Perplexity (equally likely choices): 2", el("sup", {}, tidy(r.bits, 4)), " " + eq(r.perplexity, 4).slice(0, 2), bold(tidy(r.perplexity, 4))]));
+    out.push(box);
+  });
+  var last = el("div", { "class": "card" }, el("h4", {}, "Composite"));
+  if (comp.value !== null) {
+    var s = comp.used.map(function (t) { return tidy(t.result.scale, 4); });
+    last.append(calc([(s.length > 1 ? "(" + s.join(" + ") + ")" : s[0]) + " \u00F7 " + s.length + " " + eq(comp.value, 4).slice(0, 2), bold(tidy(comp.value, 4))]));
+  }
+  last.append(el("p", { "class": "soft" }, comp.note));
+  out.push(last);
+  $("steps").replaceChildren.apply($("steps"), out);
+}
+
+/* ---------- THE 2005 METHOD. Does nothing if Part 3 has been deleted. ---------- */
+function work2005(k, n) { return k + "/" + n + " \u00D7 " + k + "/" + n + " \u00D7 0.301"; }
+function show2005(tables, comp) {
+  if (!$("method-2005")) return;
+  var olds = [];
+  var rows = tables.map(function (t) {
+    var r = t.result;
+    if (!r) return el("tr", {}, [el("td", {}, t.name), el("td", { "class": "soft" }, t.errors ? "waiting for a fix" : "empty, left out"), el("td", { "class": "n" }, "\u00B7"), el("td", { "class": "n" }, "\u00B7")]);
+    var v = Entropy.method2005(r.kinds, r.total); olds.push(v);
+    return el("tr", {}, [el("td", {}, t.name), el("td", { "class": "num" }, work2005(r.kinds, r.total)), el("td", { "class": "n" }, fix(v, 3)), el("td", { "class": "n" }, fix(r.scale, 3))]);
+  });
+  var ready = comp.value !== null;
+  rows.push(el("tr", {}, [el("td", {}, bold("Composite")), el("td", { "class": "soft" }, "average"),
+    el("td", { "class": "n" }, bold(ready ? fix(Entropy.average(olds), 3) : "\u00B7")), el("td", { "class": "n" }, bold(ready ? fix(comp.value, 3) : "\u00B7"))]));
+  var body = $("table-2005").tBodies[0]; body.replaceChildren.apply(body, rows);
+  $("note-2005").textContent = comp.value === null ? comp.note : "Each composite is the average of the results above it." + comp.left;
+}
+function printed2005() {
+  if (!$("method-2005")) return;
+  var vals = [];
+  var rows = [["Melody", 7, 39], ["Harmony", 7, 14], ["Rhythm", 12, 41]].map(function (x) {
+    var v = Entropy.method2005(x[1], x[2]); vals.push(v);
+    return el("tr", {}, [el("td", {}, x[0]), el("td", { "class": "num" }, work2005(x[1], x[2])), el("td", { "class": "n" }, fix(v, 3))]);
+  });
+  rows.push(el("tr", {}, [el("td", {}, bold("Composite")), el("td", { "class": "soft" }, "average"), el("td", { "class": "n" }, bold(fix(Entropy.average(vals), 3)))]));
+  var body = $("printed-2005").tBodies[0]; body.replaceChildren.apply(body, rows);
+  $("show-2005").addEventListener("change", function () { $("body-2005").hidden = !this.checked; });
+  $("show-2005").checked = false;
+}
+
+/* ---------- PUTTING IT TOGETHER ---------- */
+function update() {
+  var tables = cards.map(readCard), comp = composite(tables);
+  cards.forEach(function (c, i) { showCard(c, tables[i]); });
+  $("composite").textContent = comp.value === null ? "\u00A0" : fix(comp.value, 3);
+  if ($("composite-note").textContent !== comp.note) $("composite-note").textContent = comp.note;
+  showSteps(tables, comp);
+  show2005(tables, comp);
+}
+
+function snapshot() {
+  return cards.map(function (c) {
+    return { name: c.title.value, rows: Array.prototype.map.call(c.rows.children, function (r) {
+      return [r.querySelector(".name").value, r.querySelector(".count").value]; }) };
+  });
+}
+function fill(data) {
+  cards.forEach(function (c, i) {
+    c.title.value = data[i].name;
+    c.rows.replaceChildren();
+    data[i].rows.forEach(function (r) { addRow(c, r[0], r[1]); });
+    if (!data[i].rows.length) { addRow(c); addRow(c); }
+  });
+  update();
+}
+var saved = null;
+function replaceAll(data) { saved = snapshot(); $("undo").hidden = false; fill(data); }
+function preset(p) { return p.map(function (rows, i) { return { name: DEFAULT_NAMES[i], rows: rows }; }); }
+
+for (var n = 1; n <= 16; n++) $("logs").append(el("div", {}, [el("span", {}, "log\u2082 of " + n), tidy(Math.log2(n), 3)]));
+DEFAULT_NAMES.forEach(function (_, i) { cards.push(buildCard(i)); $("tables").append(cards[i].node); });
+printed2005();
+fill(preset(EXAMPLE));
+
+$("load-example").addEventListener("click", function () { replaceAll(preset(EXAMPLE)); });
+$("load-saints").addEventListener("click", function () { replaceAll(preset(SAINTS)); });
+$("load-summertime").addEventListener("click", function () { replaceAll(preset(SUMMERTIME)); });
+$("clear").addEventListener("click", function () {
+  replaceAll(cards.map(function (c) { return { name: c.title.value, rows: [] }; }));
+});
+/* swaps, so pressing it twice loses nothing */
+$("undo").addEventListener("click", function () { var now = snapshot(); fill(saved); saved = now; });
+$("toggle-steps").addEventListener("click", function () {
+  var open = $("steps").hidden;
+  $("steps").hidden = !open;
+  this.setAttribute("aria-expanded", String(open));
+  this.textContent = open ? "Hide the steps" : "Show the steps";
+});
+</script>
+</body>
+</html>
